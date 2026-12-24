@@ -1,42 +1,32 @@
 name: "Automated dl of The Secret Spot's setlist from WERS"
 
 on:
+  workflow_dispatch:
   schedule:
-    # This runs at 12h00 UTC every day
-    - cron: '0 12 * * *'
+    # Twice a day. GitHub can start these hours late; the script takes its dates from the site, so that's harmless.
+    - cron: '17 9 * * *'
+    - cron: '47 15 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: download
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
-
-    - name: Install dependencies
-      run: |
-        sudo apt-get update
-        sudo apt-get install -y curl gawk recode
-        
-    - name: Run my script
-      run: bash ./download
-    
-    - name: Commit files
-      id: commit
-      run: |
-        git config --local user.email "action@github.com"
-        git config --local user.name "github-actions"
-        git add --all
-        if [-z "$(git status --porcelain)"]; then
-           echo "::set-output name=push::false"
-        else
-           git commit -m "Save playlist -- $(date -d "6 days ago" -u "+%Y-%m-%d")" -a
-           echo "::set-output name=push::true"
-        fi
-
-    - name: Push changes
-      if: steps.commit.outputs.push == 'true'
-      uses: ad-m/github-push-action@master
-      with:
-         github_token: ${{ secrets.GITHUB_TOKEN }}
-
+      - uses: actions/checkout@v4
+      - name: Download missing nights
+        run: python3 ./download
+      - name: Commit and push
+        run: |
+          git add playlist_archive
+          if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
+          nights=$(git diff --cached --name-only | sed 's#.*/##; s#\.txt##' | paste -sd' ')
+          git config user.name "github-actions"
+          git config user.email "action@github.com"
+          git commit -m "Save playlist -- $nights"
+          git pull --rebase
+          git push

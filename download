@@ -1,53 +1,92 @@
-#!/bin/bash
+#!/usr/bin/env python3
+"""Save The Secret Spot setlists (22:00-02:00) to playlist_archive/YYYY-MM-DD.txt.
 
-filename=$(date -d "6 days ago" -u +%Y-%m-%d).txt
+Online Radio Box keeps about nine past days. Every run checks all of them and saves any
+night that is missing, or that now has more songs than the saved copy, so a late or skipped run repairs itself.
 
-url="https://onlineradiobox.com/us/wers/playlist/6?cs=us.wers&useStationLocation=1"
+Dates come from the pages themselves, never from this machine's clock. Songs stay in the
+order they were logged, including songs that share a minute.
 
-curl -s -S "${url}" | grep -E "tablelist-schedule__time|track_history_item" | gawk '
-NR%2 {
-    match($0, /<span class="time--schedule">([0-9]{2}:[0-9]{2})<\/span>/, arr);
-    time = arr[1];
-    next
-}
-{
-    if (time >= "22:00") {
-        if (index($0, "ajax") > 0) {
-            sub(/.*"ajax">/, "");
-            sub(/<\/a>.*/, "");
-            name = $0;
-        } else {
-            match($0, /track_history_item">([^<]+)</, arr);
-            name = arr[1];
-        }
-        if (index(name, "-") > 0) {
-            print time "\t" name
-        }
-    }
-}' | sort -k1,1 > ./playlist_archive/$filename
+    ./download              save what is missing
+    ./download --dry-run    show what would be saved
+"""
+import datetime as D, html, pathlib, re, sys, time, unicodedata, urllib.request
+
+ARCHIVE = pathlib.Path(__file__).resolve().parent / "playlist_archive"
+URL = "https://onlineradiobox.com/us/wers/playlist/{}?cs=us.wers&useStationLocation=1"
+OLDEST = 9        # last page that still holds a full day
+FULL = 44         # fewer songs than this means the log has holes
+ROW = re.compile(r'time--schedule">([^<]*)</span></td>\s*<td class="track_history_item">(.*?)</td>', re.S)
+LABEL = re.compile(r'<li class="active" role="menuitem"><span><b>\w+</b>\s*(\d+)\.(\d+)')
 
 
-url="https://onlineradiobox.com/us/wers/playlist/5?cs=us.wers&useStationLocation=1"
-curl -s -S "${url}" | grep -E "tablelist-schedule__time|track_history_item" | gawk '
-NR%2 {
-    match($0, /<span class="time--schedule">([0-9]{2}:[0-9]{2})<\/span>/, arr);
-    time = arr[1];
-    next
-}
-{
-    if (time < "02:00") {
-        if (index($0, "ajax") > 0) {
-            sub(/.*"ajax">/, "");
-            sub(/<\/a>.*/, "");
-            name = $0;
-        } else {
-            match($0, /track_history_item">([^<]+)</, arr);
-            name = arr[1];
-        }
-        if (index(name, "-") > 0) {
-            print time "\t" name
-        }
-    }
-}' | sort -k1,1 >> ./playlist_archive/$filename
+def fetch(n):
+    for wait in (5, 20, 60, 0):
+        try:
+            req = urllib.request.Request(URL.format(n), headers={"User-Agent": "Mozilla/5.0 (playlist archive)"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return r.read().decode("utf-8", "replace")
+        except OSError as e:
+            if not wait:
+                raise
+            print(f"page {n}: {e}; retrying in {wait}s", file=sys.stderr)
+            time.sleep(wait)
 
-recode html..ascii ./playlist_archive/$filename
+
+def label(page, n):
+    m = LABEL.search(page)
+    if not m:
+        sys.exit(f"page {n} has no date label; the site's layout may have changed")
+    return int(m[1]), int(m[2])
+
+
+def plain(s):
+    s = html.unescape(re.sub(r"<[^>]+>", "", s)).translate(str.maketrans("‘’“”–—", "''\"\"--"))
+    return " ".join(unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().split())
+
+
+def songs(page):
+    """(HH:MM, 'Artist - Title') oldest first. The page lists newest first."""
+    out = [(t, plain(x)) for t, x in ROW.findall(page) if re.fullmatch(r"\d\d:\d\d", t)]
+    return [(t, s) for t, s in reversed(out) if " - " in s and not s.startswith("WERS - ")]
+
+
+def main():
+    dry = "--dry-run" in sys.argv
+    pages = {}
+    for n in range(OLDEST + 1):
+        pages[n] = fetch(n)
+        time.sleep(1)
+    # The label gives day and month; the year is the one that puts it nearest to now.
+    d, m = label(pages[0], 0)
+    now = D.date.today()
+    today = min((D.date(y, m, d) for y in (now.year - 1, now.year, now.year + 1)
+                 if not (m == 2 and d == 29 and y % 4)), key=lambda x: abs(x - now))
+    for n in pages:  # labels repeat every seven pages, so page 8 is labelled like page 1
+        want = today - D.timedelta(n % 7)
+        if label(pages[n], n) != (want.day, want.month):
+            sys.exit(f"page {n} is not labelled {want}; the day probably changed mid-run. Nothing saved.")
+
+    short = []
+    for n in range(OLDEST, 0, -1):
+        night = today - D.timedelta(n)
+        if n == 1:  # last night is only finished once this morning's log has passed 2am
+            newest = max((t for t, _ in songs(pages[0])), default="00:00")
+            if newest < "02:10":
+                continue
+        rows = [r for r in songs(pages[n]) if r[0] >= "22:00"] + [r for r in songs(pages[n - 1]) if r[0] < "02:00"]
+        f = ARCHIVE / f"{night}.txt"
+        have = len(f.read_text(errors="replace").splitlines()) if f.exists() else 0
+        if len(rows) > have:
+            print(f"{night}: {len(rows)} songs" + (f" (had {have})" if f.exists() else "") + (" [dry run]" if dry else ""))
+            if not dry:
+                f.write_text("".join(f"{t}\t{s}\n" for t, s in rows))
+            have = len(rows)
+        if have < FULL:
+            short.append(f"{night} ({have} songs)")
+    if short:
+        print("::warning::Incomplete nights: " + ", ".join(short))
+
+
+if __name__ == "__main__":
+    main()
