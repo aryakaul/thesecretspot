@@ -2,7 +2,7 @@
 """Save The Secret Spot setlists (22:00-02:00) to playlist_archive/YYYY-MM-DD.txt.
 
 Online Radio Box keeps about nine past days. Every run checks all of them and saves any
-night that is missing, or that now has more songs than the saved copy, so a late or skipped run repairs itself.
+night that is missing, longer than the saved copy, or corrected since, so a late or skipped run repairs itself.
 
 Dates come from the pages themselves, never from this machine's clock. Songs stay in the
 order they were logged, including songs that share a minute.
@@ -76,11 +76,16 @@ def main():
                 continue
         rows = [r for r in songs(pages[n]) if r[0] >= "22:00"] + [r for r in songs(pages[n - 1]) if r[0] < "02:00"]
         f = ARCHIVE / f"{night}.txt"
-        have = len(f.read_text(errors="replace").splitlines()) if f.exists() else 0
-        if len(rows) > have:
+        text, saved = "".join(f"{t}\t{s}\n" for t, s in rows), f.read_text(errors="replace") if f.exists() else ""
+        have = len(saved.splitlines())
+        # The site often shows the station's daytime songs after midnight and corrects them a day or two later,
+        # sometimes with fewer rows. Take a correction if it brings different songs and is about as long; a page that
+        # has only lost songs never replaces a fuller copy.
+        fixed = len(rows) >= max(FULL, .9 * have) and set(text.splitlines()) - set(saved.splitlines())
+        if len(rows) > have or fixed:
             print(f"{night}: {len(rows)} songs" + (f" (had {have})" if f.exists() else "") + (" [dry run]" if dry else ""))
             if not dry:
-                f.write_text("".join(f"{t}\t{s}\n" for t, s in rows))
+                f.write_text(text)
             have = len(rows)
         if have < FULL:
             short.append(f"{night} ({have} songs)")
