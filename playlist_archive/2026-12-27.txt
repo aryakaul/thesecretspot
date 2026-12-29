@@ -25,33 +25,35 @@
 23:49	Tevin Campbell - Alone With You
 23:54	The Three Degrees - When Will I See You Again
 23:57	Sade - Your Love Is King
-00:01	The Avett Brothers - I and Love and You
-00:06	The War on Drugs - Who's That
-00:11	Missing Persons - Walking in La
-00:15	Medium Build - Home Depot
-00:20	Lenny Kravitz - Mr. Cab Driver
-00:24	Jungle - The Wave
-00:27	Sarah Jarosz - Jealous Moon
-00:32	Fontaines D.C. - Marianne
-00:35	Coldplay - Yellow
-00:40	Interpol - Evil
-00:44	Stephen Wilson Jr - Hardwired (Ft. Miranda Lambert)
-00:48	Norah Jones - Happy Pills
-00:52	Squeeze - Cool For Cats
-00:55	Michigander - Taxi
-00:57	Soul Asylum - Black Gold
-01:01	Sinead O'connor - The Emperor's New Clothes
-01:06	Michael Kiwanuka - Just Another Moment
-01:10	Tom Petty - Even the Losers
-01:14	John Mayer - Tom and Jerry
-01:18	Concrete Blonde - Joey
-01:22	Phoebe Bridgers - Bobby
-01:25	Frank Turner - The Next Storm
-01:29	The Clash - Spanish Bombs
-01:32	Jesse Welles - Siddartha
-01:38	David Gray - Babylon
-01:42	Violet Grohl - Big Memory
-01:45	Florence the Machine - Ship to Wreck
-01:49	Kings of Leon - My Whole World
-01:53	The Psychedelic Furs - Pretty in Pink
-01:57	Jimmy Eat World - Something Loud
+00:00	Prince - I Wanna Be Your Lover
+00:03	Leon Bridges - Talk it over
+00:06	The Velvet Underground - Rock and Roll
+00:10	Soccer Mommy - Rings of Saturn
+00:14	U2 - Sweetest Thing
+00:17	They Might Be Giants - Get Down
+00:20	The Shins - Simple Song
+00:24	Peter Gabriel - In Your Eyes
+00:29	Middle Kids - Big Freak
+00:32	Rusted Root - Send Me on My Way
+00:37	Beabadoobee - Write Me a Letter
+00:40	Cage the Elephant - Social Cues
+00:44	Noah Kahan - Draw You Out
+00:48	Ian Dury & the Blockheads - Sex & Drugs & Rock & Roll
+00:51	Snocaps - Heathcliff
+00:54	The Replacements - Unsatisfied
+00:58	Red Hot Chili Peppers - Higher Ground
+01:01	The Avett Brothers - I and Love and You
+01:06	The War on Drugs - Who's That
+01:11	Missing Persons - Walking in La
+01:15	Medium Build - Home Depot
+01:20	Lenny Kravitz - Mr. Cab Driver
+01:24	Jungle - The Wave
+01:27	Sarah Jarosz - Jealous Moon
+01:32	Fontaines D.C. - Marianne
+01:35	Coldplay - Yellow
+01:40	Interpol - Evil
+01:44	Stephen Wilson Jr - Hardwired (Ft. Miranda Lambert)
+01:48	Norah Jones - Happy Pills
+01:52	Squeeze - Cool For Cats
+01:55	Michigander - Taxi
+01:57	Soul Asylum - Black Gold
